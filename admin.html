@@ -256,7 +256,7 @@ async function abrirPedido(ref){
       <form id="det-form">
         <div class="k">Actualizar</div>
         <label><span>Estado</span><select id="d-estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}"${k===p.estado?" selected":""}>${esc(v)}</option>`).join("")}</select></label>
-        <label style="margin-top:10px"><span>Guía de rastreo (opcional)</span><input id="d-guia" maxlength="120" value="${esc(p.guia||"")}" placeholder="Número o enlace"></label>
+        <label style="margin-top:10px"><span>Paquetería y guía (opcional)</span><input id="d-guia" maxlength="120" value="${esc(p.guia||"")}" placeholder="Ej. Estafeta 1234567890, o enlace de rastreo"></label>
         <label style="margin-top:10px"><span>Nota interna (solo para ti)</span><textarea id="d-nota" maxlength="500">${esc(p.notaInterna||"")}</textarea></label>
         <label class="chk" id="d-avisar-w" style="margin-top:10px"${p.estado==="enviado"?"":" hidden"}><input type="checkbox" id="d-avisar" ${p.email?"checked":"disabled"}> Avisar al cliente por correo que va en camino${p.email?"":" (no hay correo)"}</label>
         <div class="row"><button type="submit">Guardar</button></div>

@@ -542,7 +542,7 @@ src="https://www.facebook.com/tr?id=1150047477389568&ev=PageView&noscript=1"
       <ul class="trust">
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Pago seguro</b>Con Mercado Pago: tarjeta, OXXO o transferencia</span></li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z"/></svg><span><b>Hecho a mano en CDMX</b>Cera de soya y piezas armadas por Ana</span></li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg><span><b>Envío gratis</b>En CDMX y área metropolitana desde $1,500</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg><span><b>Envíos a todo México</b>Gratis desde $1,500 en CDMX y $2,000 al resto del país</span></li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 19Z"/></svg><span><b>Sigue tu pedido</b>Confirmación por correo y estado en Mi cuenta</span></li>
       </ul>
     </div>
@@ -599,7 +599,8 @@ src="https://www.facebook.com/tr?id=1150047477389568&ev=PageView&noscript=1"
       <div class="head"><h2><span class="script">Preguntas</span>frecuentes</h2><p>Todo lo que necesitas para pedir en línea.</p></div>
       <div class="faq">
         <details><summary>¿Cuánto tardan en entregar?</summary><p>Entre 2 y 7 días hábiles desde que recibimos tu pago, según la cantidad y la personalización. Te avisamos por correo cuando tu pedido va en camino y puedes ver el estado en Mi cuenta.</p></details>
-        <details><summary>¿Cuánto cuesta el envío?</summary><p>En CDMX y área metropolitana el envío cuesta $120 y es gratis en compras de $1,500 o más. Al resto del país enviamos por paquetería; el costo depende de tu código postal y te lo cotizamos por WhatsApp desde el carrito.</p></details>
+        <details><summary>¿Cuánto cuesta el envío?</summary><p>En CDMX y área metropolitana el envío cuesta $120 y es gratis en compras de $1,500 o más. Al resto del país enviamos por paquetería por $250, gratis en compras de $2,000 o más. El carrito elige la tarifa con tu código postal y pagas todo en línea.</p></details>
+        <details><summary>¿Cuánto tarda en llegar fuera de la CDMX?</summary><p>Preparamos tu pedido en 2 a 7 días hábiles y la paquetería tarda de 3 a 7 días hábiles más. Cuando sale te mandamos por correo la paquetería y el número de guía para que lo rastrees. Las velas y piezas frágiles van en caja doble con relleno.</p></details>
         <details><summary>¿Es seguro pagar en la página?</summary><p>Sí. El pago lo procesa Mercado Pago; nosotros nunca vemos los datos de tu tarjeta. Puedes pagar con tarjeta de crédito o débito, en OXXO o por transferencia.</p></details>
         <details><summary>¿Cómo pago?</summary><p>En la página pagas el total con Mercado Pago: tarjeta de crédito o débito, OXXO o transferencia. Se paga el total y en cuanto se confirma tu pago empezamos a armar tu pedido.</p></details>
         <details><summary>¿Puedo personalizar mi regalo?</summary><p>Sí. Al agregar un producto al carrito escoges el aroma de las velas, el dije, la inicial o el texto de los tags (hasta 20 caracteres). Para combinaciones distintas, tu logo o recuerdos para eventos, usa el botón de Pedido especial.</p></details>
@@ -697,7 +698,7 @@ src="https://www.facebook.com/tr?id=1150047477389568&ev=PageView&noscript=1"
       </div>
     </fieldset>
     <div class="sum tot"><span class="caps" style="font-size:.7rem">Total con envío</span><strong id="cart-grand">$0</strong></div>
-    <p class="fine" style="text-align:left">Entregamos en 2 a 7 días hábiles.</p>
+    <p class="fine" style="text-align:left">Preparamos tu pedido en 2 a 7 días hábiles. Al resto del país, la paquetería tarda de 3 a 7 días hábiles más.</p>
     <label class="acepto" id="acepto-wrap"><input type="checkbox" id="c-acepto"><span>Acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a> y el <a href="privacidad.html" target="_blank" rel="noopener">Aviso de Privacidad</a>. Usamos tus datos solo para hacer y entregar tu pedido.</span></label>
     <p class="warn" id="cart-err" role="alert"></p>
     <button class="btn mp" id="cart-pay" type="submit">Pagar con Mercado Pago</button>
@@ -838,7 +839,11 @@ const descuento = () => { if(!CUPON || !cart.length) return 0; const sub = total
   return CUPON.tipo === "pct" ? Math.round(sub * CUPON.valor / 100) : Math.min(CUPON.valor, sub); };
 const neto = () => total() - descuento();
 const envioSel = () => { const r = document.querySelector('input[name="envio"]:checked'); return r ? ENVIO.opciones.find(o=>o.id===r.value) : null; };
-const costoEnvio = () => { const o = envioSel(); if(!o || o.cotiza) return 0; return (typeof ENVIO.gratisDesde==="number" && neto()>=ENVIO.gratisDesde) ? 0 : o.p; };
+const minGratis = o => typeof o.gratisDesde==="number" ? o.gratisDesde : ENVIO.gratisDesde;
+const costoEnvio = () => { const o = envioSel(); if(!o || o.cotiza) return 0; const m = minGratis(o); return (typeof m==="number" && neto()>=m) ? 0 : o.p; };
+/* Opción que corresponde a un CP: la que tiene ese prefijo en "cps" (CDMX y área metropolitana) o, si no, la nacional. */
+const opcionPorCP = cp => { const pre = String(cp).slice(0,2); return ENVIO.opciones.find(o=>Array.isArray(o.cps) && o.cps.includes(pre)) || ENVIO.opciones.find(o=>!Array.isArray(o.cps) && !o.cotiza && typeof o.p==="number"); };
+function elegirEnvio(id){ const r = document.querySelector(`input[name="envio"][value="${id}"]`); if(r && !r.checked){ r.checked = true; syncEnvio(); } }
 const leerDir = () => ({ calle:$("d-calle").value.trim(), colonia:$("d-colonia").value.trim(), cp:$("d-cp").value.trim(), municipio:$("d-municipio").value.trim(), estado:$("d-estado").value.trim(), refs:$("d-refs").value.trim() });
 function textoEnvio(){
   const o = envioSel(); if(!o) return "";
@@ -847,7 +852,7 @@ function textoEnvio(){
 }
 function renderEnvio(){
   $("envio-ops").innerHTML = ENVIO.opciones.map((o,i)=>`<label class="eo"><input type="radio" name="envio" value="${esc(o.id)}" ${i===0?"checked":""}><span>${esc(o.n)}${o.info?`<small>${esc(o.info)}</small>`:""}</span><b>${o.cotiza?"Cotiza":(o.p?money(o.p):"Gratis")}</b></label>`).join("")
-    + (typeof ENVIO.gratisDesde==="number" ? `<small style="color:var(--pine)">Envío gratis en CDMX y área metropolitana en compras de ${money(ENVIO.gratisDesde)} o más.</small>` : "");
+    + ENVIO.opciones.filter(o=>!o.cotiza && typeof minGratis(o)==="number").map(o=>`<small style="color:var(--pine)">${Array.isArray(o.cps)?"En CDMX y área metropolitana":"Al resto del país"}, envío gratis desde ${money(minGratis(o))}.</small>`).join("");
 }
 function syncEnvio(){
   const o = envioSel();
@@ -911,8 +916,9 @@ $("d-cp").addEventListener("input", async ()=>{
   if(!r){ msg.textContent = "No encontramos ese código postal; revisa o escribe tus datos."; $("d-colsel-wrap").hidden = true; syncColonia(); return; }
   const [estado, municipio, cols] = r;
   $("d-estado").value = estado; $("d-municipio").value = municipio;
-  const metro = estado === "Ciudad de México" || estado === "Estado de México" || estado === "Hidalgo";
-  msg.textContent = `${municipio}, ${estado}` + (metro ? "" : " · fuera de CDMX: el envío se cotiza por WhatsApp");
+  const op = opcionPorCP(cp);
+  if(op) elegirEnvio(op.id);
+  msg.textContent = `${municipio}, ${estado}` + (op ? ` · ${op.n}` : "");
   const sel = $("d-colsel");
   sel.innerHTML = (cols.length > 1 ? `<option value="" disabled selected>Elige tu colonia</option>` : "") + cols.map(c=>`<option>${esc(c)}</option>`).join("") + `<option value="${OTRA}">Otra (escribirla)</option>`;
   $("d-colsel-wrap").hidden = !cols.length;
@@ -1058,6 +1064,7 @@ $("cart-form").addEventListener("submit", async e=>{
   if(op.cotiza){ err.innerHTML = `El envío al resto del país se cotiza. <a href="${$("cart-wa").href}" target="_blank" rel="noopener">Manda tu pedido por WhatsApp</a>.`; return; }
   const envio = { id: op.id, dir: op.dir ? leerDir() : null };
   if(op.dir){ const d = envio.dir; if(!d.calle||!d.colonia||!d.municipio||!d.estado||!/^\d{5}$/.test(d.cp)){ err.textContent = "Completa la dirección de envío (el código postal lleva 5 dígitos)."; return; } }
+  if(op.dir){ const z = opcionPorCP(envio.dir.cp); if(z && z.id !== op.id){ elegirEnvio(z.id); err.textContent = `Por tu código postal el envío es “${z.n}”. Revisa tu total y vuelve a pagar.`; return; } }
   if(!$("c-acepto").checked){ err.textContent = "Para pagar, acepta los Términos y el Aviso de Privacidad."; $("c-acepto").focus(); return; }
   if(piezas() > MAX_PIEZAS){ err.innerHTML = `Máximo ${MAX_PIEZAS} piezas en línea. <a href="${waLimite()}" target="_blank" rel="noopener">Pide por WhatsApp</a>.`; return; }
   btn.disabled = true; btn.textContent = "Conectando con Mercado Pago…";
@@ -1070,6 +1077,7 @@ $("cart-form").addEventListener("submit", async e=>{
     px("InitiateCheckout", { content_ids: cart.map(i=>i.id), content_type:"product", num_items: piezas(), value: totalPago, currency:"MXN" });
     setTimeout(()=>{ location.href = data.url; }, 300);
   }catch(ex){
+    if(ex.data && typeof ex.data.envioZona==="string") elegirEnvio(ex.data.envioZona);
     if(ex.data && ex.data.cupon){ CUPON = null; guardarCupon(); renderCart(); $("cupon-msg").textContent = ex.message; err.textContent = "Quitamos el cupón; revisa tu total y vuelve a pagar."; btn.disabled = false; btn.textContent = "Pagar con Mercado Pago"; return; }
     const off = ex.data && ex.data.sinConfigurar;
     const motivo = ex.data && ex.data.motivo ? ` <small style="display:block;color:var(--ink-soft)">(${esc(ex.data.motivo)})</small>` : "";
