@@ -4,6 +4,7 @@
 // Variables (Cloudflare → proyecto → Settings → Variables and Secrets): MP_ACCESS_TOKEN (secreto).
 import { validar } from "../../lib/pedido.js";
 import { leerCupon } from "../../lib/cupones.js";
+import { leerCarrito, idValido } from "../../lib/carritos.js";
 import { sesion, leerCliente, guardarCliente, leerReferido, soloTel, cuponAmigo, MINIMO_REFERIDO } from "../../lib/cuenta.js";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -22,6 +23,16 @@ export async function onRequestPost(context) {
   // Si KV falla (por ejemplo, se acabó el límite diario), se cobra igual sin cuenta; solo cupones y códigos de amigo se detienen.
   let cuenta = "";
   try { cuenta = env.BYANA && pedido ? await sesion(env, request) : ""; } catch (e) { console.error("KV no respondió (sesión)", e); }
+  // Carrito armado por Ana (byana.mx/?carrito=ID): los productos, precios especiales y cupón salen de KV, no del navegador.
+  let armado = null;
+  if (pedido && idValido(pedido.carrito) && env.BYANA) {
+    try { armado = (await leerCarrito(env, pedido.carrito)).value; }
+    catch (e) { console.error("KV no respondió (carrito)", e); return json(503, { error: "No pudimos abrir tu carrito en este momento. Intenta en unos minutos." }); }
+    if (!armado) return json(400, { error: "Este enlace ya venció. Escríbenos y te mandamos uno nuevo.", carrito: true });
+    if (armado.pagado) return json(400, { error: "Este pedido ya está pagado. ¡Gracias!", carrito: true });
+    pedido.items = armado.items; delete pedido.referido;
+    if (armado.cupon) pedido.cupon = armado.cupon.codigo;
+  }
   let referido = "", cupon = null;
   try {
   if (pedido && pedido.referido && env.BYANA) {
@@ -38,7 +49,7 @@ export async function onRequestPost(context) {
     console.error("KV no respondió (cupón)", e);
     return json(503, { error: "En este momento no podemos revisar cupones. Quita el cupón para pagar, o pide por WhatsApp y te respetamos el descuento.", cupon: true });
   }
-  const r = validar(pedido, await catalogo(context), cupon);
+  const r = validar(pedido, await catalogo(context), cupon, !!armado);
   if (r.error) return json(400, r.cupon && referido ? { ...r, error: `El descuento de amigo aplica en compras desde $${MINIMO_REFERIDO} en productos.` } : r);
   if (cuenta) {
     // Guarda nombre, WhatsApp y dirección para la próxima compra.
@@ -62,7 +73,7 @@ export async function onRequestPost(context) {
     notification_url: `${base}/api/mp-webhook`,
     metadata: { cliente: r.cliente.nombre, telefono: r.cliente.tel, piezas: r.piezas,
       envio: r.envio.n, direccion: r.envio.dir ? Object.values(r.envio.dir).filter(Boolean).join(", ") : "",
-      ...(cuenta ? { cuenta } : {}), ...(referido ? { referido } : {}),
+      ...(cuenta ? { cuenta } : {}), ...(referido ? { referido } : {}), ...(armado ? { carrito: armado.id, ...(armado.para ? { para: armado.para } : {}), ...(armado.nota ? { mensaje: armado.nota.slice(0, 300) } : {}) } : {}),
       ...(r.descuento ? { cupon: r.cupon, descuento: r.descuento, lineas: JSON.stringify(r.lineas).slice(0, 6000) } : {}),
       subtotal: r.subtotal },
   };

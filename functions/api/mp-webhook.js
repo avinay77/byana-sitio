@@ -6,6 +6,7 @@
 import { sumarUso } from "../../lib/cupones.js";
 import { registrarPedido } from "../../lib/pedidos.js";
 import { avisarAdmins } from "../../lib/push.js";
+import { marcarPagado } from "../../lib/carritos.js";
 import { leerCliente, guardarCliente, leerReferido, limpiarCorreo, correoValido, soloTel, aleatorio, enviarCorreo, marco, PREMIO_REFERIDO, MINIMO_REFERIDO } from "../../lib/cuenta.js";
 
 const money = n => "$" + Number(n || 0).toLocaleString("es-MX");
@@ -31,6 +32,8 @@ export function armarPedido(pago) {
     productos: lineasDe(md, items),
     cupon: md.cupon || "",
     referido: md.referido || "",
+    carrito: md.carrito || "",
+    carritoPara: md.para || "",
     cuenta: md.cuenta || "",
     descuento: Number(md.descuento) || 0,
     envio: md.envio || "",
@@ -50,7 +53,7 @@ export function correo(o) {
   ${o.descuento ? `<tr><td style="padding:6px 0;color:#4F6B55">Cupón ${esc(o.cupon)}</td><td style="padding:6px 0;text-align:right;color:#4F6B55">−${money(o.descuento)}</td></tr>` : ""}
   <tr><td style="padding:8px 0"><b>Total pagado</b></td><td style="text-align:right"><b>${esc(o.total)}</b></td></tr></table>
   <p style="margin:0"><b>Entrega:</b> ${esc(o.envio || "—")}${o.direccion ? `<br><b>Dirección:</b> ${esc(o.direccion)}` : ""}</p>
-  ${o.referido || o.cuenta ? `<p style="margin:12px 0 0;color:#8A827D;font-size:13px">${o.cuenta ? "Compró con su cuenta. " : ""}${o.referido ? `Llegó recomendado (código ${esc(o.referido)}).` : ""}</p>` : ""}</div>`;
+  ${o.referido || o.cuenta || o.carrito ? `<p style="margin:12px 0 0;color:#8A827D;font-size:13px">${o.carrito ? `Pagó el carrito que armaste${o.carritoPara ? ` para ${esc(o.carritoPara)}` : ""} (enlace ${esc(o.carrito)}). ` : ""}${o.cuenta ? "Compró con su cuenta. " : ""}${o.referido ? `Llegó recomendado (código ${esc(o.referido)}).` : ""}</p>` : ""}</div>`;
   const text = `Nuevo pedido pagado ${o.ref}\n${o.cliente} · ${o.telefono}\n` +
     o.productos.map(i => `${i.q} × ${i.t}${i.d ? ` (${i.d})` : ""} = ${money(i.p * i.q)}`).join("\n") +
     (o.descuento ? `\nCupón ${o.cupon}: −${money(o.descuento)}` : "") + `\nTotal: ${o.total}\nEntrega: ${o.envio}\n${o.direccion ? "Dirección: " + o.direccion : ""}`;
@@ -154,6 +157,7 @@ export async function registrar(env, pedido, pago) {
   if (await env.BYANA.get(marca)) return;
   await env.BYANA.put(marca, "1", { expirationTtl: 400 * 86400 });
   if (pedido.cupon && pedido.cupon !== pedido.referido) await sumarUso(env, pedido.cupon);
+  if (pedido.carrito) { try { await marcarPagado(env, pedido.carrito, pedido.ref); } catch (e) { console.error("No se pudo marcar el carrito", e); } }
 
   const correos = [...new Set([limpiarCorreo(pedido.cuenta), limpiarCorreo(pedido.email)].filter(correoValido))];
   const tel = soloTel(pedido.telefono);
