@@ -98,6 +98,21 @@ header nav a{white-space:nowrap}
 .ct-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.82rem}
 .ct-links button{border:0;background:none;color:var(--ink-soft);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .ct-hint{margin:0;font-size:.82rem;color:var(--ink-soft)}
+.ana-nota{margin:0;padding:12px 14px;background:var(--wash,#F3F6F2);border-radius:4px;font-size:.92rem;white-space:pre-line}
+.ana-box{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px dashed var(--gold,#B8955A);border-radius:4px}
+.ana-box textarea{min-height:64px}
+.ana-ok p{margin:0 0 8px;font-size:.9rem}
+.ana-ok input{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line,#E6E2DC);border-radius:3px}
+.ana-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ana-linea{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.ana-linea label{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--ink-soft)}
+.ana-linea input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line,#E6E2DC);border-radius:3px;width:100%}
+.ana-linea label input{width:110px}
+.cart-list .cp s{color:var(--ink-soft);font-size:.8em}
+.ana-nota .link{background:none;border:0;padding:0;margin-top:6px;color:var(--ink-soft);text-decoration:underline;font:inherit;font-size:.82rem;cursor:pointer}
+body.fijo #c-cupon-x{display:none}
+.ana-bar{background:#4F6B55;color:#fff;text-align:center;padding:8px 12px;font-size:.85rem}
+body.armar .hero,body.armar #ocasiones,body.armar #especial,body.armar #pedido,body.armar #ana,body.armar #entregas,body.armar #opiniones,body.armar #preguntas,body.armar #contacto,body.armar footer,body.armar #acct-btn,body.armar .social,body.armar #cart-cuenta,body.armar #cart-form .row2,body.armar #cart-form .envio,body.armar #cart-form .sum.tot,body.armar #cart-form > .fine,body.armar #acepto-wrap,body.armar #cart-pay,body.armar #paysafe,body.armar #cart-wa{display:none!important}
 .ct-hint button{border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .season{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--paper)}
 .season button{white-space:nowrap;font:500 .68rem var(--caps);letter-spacing:.16em;text-transform:uppercase;border:0;background:none;color:var(--ink-soft);padding:7px 12px;border-radius:999px;cursor:pointer}
@@ -404,7 +419,9 @@ body[data-season="siempre"] .prod,body[data-season="siempre"]:not(.con-promo) .h
 
 <!-- Meta Pixel Code -->
 <script>
-!function(f,b,e,v,n,t,s)
+// En modo Ana (byana.mx/?armar, dentro del admin) no se carga el pixel.
+var ARMAR = /[?&]armar(=|&|$)/.test(location.search);
+if(!ARMAR) !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
 if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
@@ -412,8 +429,8 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '1150047477389568');
-fbq('track', 'PageView');
+if(!ARMAR){ fbq('init', '1150047477389568');
+fbq('track', 'PageView'); }
 </script>
 <noscript><img height="1" width="1" style="display:none"
 src="https://www.facebook.com/tr?id=1150047477389568&ev=PageView&noscript=1"
@@ -669,6 +686,7 @@ src="https://www.facebook.com/tr?id=1150047477389568&ev=PageView&noscript=1"
 <dialog id="dlg-cart" aria-labelledby="cart-title">
   <form class="dlg" id="cart-form" novalidate>
     <div class="dlg-h"><h2 id="cart-title">Tu pedido</h2><button class="x" type="button" aria-label="Cerrar">×</button></div>
+    <p class="ana-nota" id="cart-nota" hidden></p>
     <ul class="cart-list" id="cart-items"></ul>
     <div class="sum"><span class="caps" style="font-size:.7rem" id="cart-pzs"></span><strong id="cart-total">$0</strong></div>
     <div class="cupon">
@@ -677,6 +695,18 @@ src="https://www.facebook.com/tr?id=1150047477389568&ev=PageView&noscript=1"
       <p class="cup-msg" id="cupon-msg" role="status"></p>
     </div>
     <p class="warn" id="cart-limit"></p>
+    <div class="ana-box" id="ana-box" hidden>
+      <label class="fld"><span>Para quién (solo lo ves tú)</span><input id="ana-para" maxlength="60" placeholder="Ej. Lupita, regalos de oficina"></label>
+      <label class="fld"><span>Mensaje para la clienta (opcional)</span><textarea id="ana-nota" maxlength="300" placeholder="Ej. Hola Lupita, aquí está tu pedido como lo platicamos."></textarea></label>
+      <p class="warn" id="ana-err" role="alert"></p>
+      <button class="btn solid" id="ana-crear" type="button">Crear enlace para la clienta</button>
+      <div class="ana-ok" id="ana-ok" hidden>
+        <p>Listo. Mándale este enlace a tu clienta; al abrirlo verá este carrito, pone sus datos y paga:</p>
+        <input id="ana-url" readonly>
+        <div class="ana-acts"><button type="button" class="mini" id="ana-copiar">Copiar</button><a class="mini" id="ana-wa" href="#" target="_blank" rel="noopener">Mandar por WhatsApp</a><button type="button" class="mini" id="ana-nuevo">Armar otro</button></div>
+      </div>
+      <p class="fine" style="text-align:left">El envío se calcula cuando la clienta pone su código postal. El enlace dura 30 días.</p>
+    </div>
     <p class="ct-hint" id="cart-cuenta"><button type="button" data-cuenta>Entra a tu cuenta</button> para llenar tus datos y guardar tu pedido, o sigue como invitado.</p>
     <div class="row2">
       <label class="fld"><span>Nombre</span><input id="c-nombre" required autocomplete="name" maxlength="60"></label>
@@ -770,7 +800,7 @@ var VIS = null;
     const q = new URLSearchParams(location.search);
     if(q.has("nocontar")) localStorage.setItem("byana-no-contar", "1");
     if(q.has("contar")) localStorage.removeItem("byana-no-contar");
-    if(localStorage.getItem("byana-no-contar") || navigator.webdriver) return;
+    if(ARMAR || localStorage.getItem("byana-no-contar") || navigator.webdriver) return;
     let r = ""; try{ r = document.referrer ? new URL(document.referrer).hostname : ""; }catch(e){}
     VIS = { id: Math.random().toString(36).slice(2, 12).padEnd(8, "0"), r, u: q.get("utm_source") || "", a: q.has("ref"), p: [], c: [], n: 0, cambio: true };
   }catch(e){ return; }
@@ -826,15 +856,20 @@ function mount(id, list){
 
 /* ---------- Carrito ---------- */
 let cart = [];
-try{ cart = JSON.parse(localStorage.getItem("byana-cart2")||"[]"); if(!Array.isArray(cart)) cart = []; }catch(e){ cart = []; }
-const save = () => { try{ localStorage.setItem("byana-cart2", JSON.stringify(cart)); }catch(e){} };
+const K_CART = ARMAR ? "byana-cart-ana" : "byana-cart2", K_CUPON = ARMAR ? "byana-cupon-ana" : "byana-cupon";
+try{ cart = JSON.parse(localStorage.getItem(K_CART)||"[]"); if(!Array.isArray(cart)) cart = []; }catch(e){ cart = []; }
+const save = () => { try{ localStorage.setItem(K_CART, JSON.stringify(cart)); }catch(e){} if(ARMAR && $("ana-ok") && !$("ana-ok").hidden){ $("ana-ok").hidden = true; $("ana-crear").hidden = false; } };
 const piezas = () => cart.reduce((s,i)=>s+i.qty,0);
-const lineInfo = i => { const p = PRODUCTOS.get(i.id); const v = p && p.v && p.v[i.v]; return p && v && (!p.ar || p.ar.includes(i.ar)) ? {p,v,u:v.p+extraOps(p,i.v,i.op)} : null; };
+// Carrito que Ana armó para una clienta (byana.mx/?carrito=ID): llega fijo, con sus precios especiales. El servidor cobra lo guardado, no lo del navegador.
+let CARRITO = {}; try{ CARRITO = JSON.parse(localStorage.getItem("byana-carrito")||"{}") || {}; }catch(e){}
+const FIJO = () => !ARMAR && !!CARRITO.id;
+const especial = i => (ARMAR || FIJO()) && Number.isInteger(i.p) && i.p > 0 ? i.p : 0;
+const lineInfo = i => { const p = PRODUCTOS.get(i.id); const v = p && p.v && p.v[i.v]; if(!(p && v && (!p.ar || p.ar.includes(i.ar)))) return null; const base = v.p+extraOps(p,i.v,i.op); return {p,v,base,u:especial(i)||base}; };
 const total = () => cart.reduce((s,i)=>{ const l=lineInfo(i); return s + (l ? l.u*i.qty : 0); },0);
 let ENVIO = { opciones: [] };
 // Cupón aplicado (datos públicos que regresa /api/cupon). El servidor vuelve a validarlo al cobrar.
-let CUPON = null; try{ CUPON = JSON.parse(localStorage.getItem("byana-cupon")||"null"); }catch(e){}
-const guardarCupon = () => { try{ CUPON ? localStorage.setItem("byana-cupon", JSON.stringify(CUPON)) : localStorage.removeItem("byana-cupon"); }catch(e){} };
+let CUPON = null; try{ CUPON = JSON.parse(localStorage.getItem(K_CUPON)||"null"); }catch(e){}
+const guardarCupon = () => { try{ CUPON ? localStorage.setItem(K_CUPON, JSON.stringify(CUPON)) : localStorage.removeItem(K_CUPON); }catch(e){} };
 const descuento = () => { if(!CUPON || !cart.length) return 0; const sub = total(); if(CUPON.minimo && sub < CUPON.minimo) return 0;
   return CUPON.tipo === "pct" ? Math.round(sub * CUPON.valor / 100) : Math.min(CUPON.valor, sub); };
 const neto = () => total() - descuento();
@@ -1000,6 +1035,7 @@ function syncIniciales(p, vi){
   box.innerHTML = Array.from({length:n}, (_,k)=>`<select aria-label="Inicial ${k+1}"><option value="">${n>1?(k+1)+"ª":"Elige"}</option>${LETRAS.map(l=>`<option${prev[k]===l?" selected":""}>${l}</option>`).join("")}</select>`).join("");
 }
 function addCurrent(){
+  if(FIJO()){ $("pd-err").textContent = "Tu carrito lo preparó Ana y no se puede cambiar. Para agregar algo, escríbele o arma tu propio carrito desde el carrito."; return; }
   const p = cur, vi = +$("pd-var").value, qty = Math.floor(+$("pd-qty").value||0);
   const needTag = !!(p.tag && p.tag.v.includes(vi));
   const tag = needTag ? $("pd-tag").value.trim().slice(0,p.tag.max) : "";
@@ -1027,16 +1063,20 @@ function renderCart(){
   const n = piezas();
   $("cart-btn").hidden = n === 0;
   $("cart-count").textContent = n;
-  $("cart-items").innerHTML = cart.length ? cart.map((i,k)=>{ const {p,v,u}=lineInfo(i); return `<li>
+  $("cart-items").innerHTML = cart.length ? cart.map((i,k)=>{ const {p,v,u,base}=lineInfo(i); return `<li>
       <img src="img/${p.id}.jpg" alt="">
-      <div class="ci"><strong>${esc(p.t)}</strong>${v.n?`<span>${esc(v.n)}</span>`:""}${i.op?`<span>${esc(opsTexto(i))}</span>`:""}${i.ini?`<span>Inicial${i.ini.includes(",")?"es":""}: ${esc(i.ini)}</span>`:""}${i.ar?`<span>Aroma: ${esc(i.ar)}</span>`:""}${i.tag?`<span>Texto: “${esc(i.tag)}”</span>`:""}${i.nota?`<span>${esc(i.nota)}</span>`:""}
-        <div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Quitar una">−</button><span>${i.qty}</span><button type="button" data-k="${k}" data-d="1" aria-label="Agregar una" ${n>=MAX_PIEZAS?"disabled":""}>+</button><button type="button" class="rm" data-k="${k}" data-d="x">Quitar</button></div></div>
-      <div class="cp">${money(u*i.qty)}</div></li>`; }).join("") : `<li class="none">Tu carrito está vacío.</li>`;
+      <div class="ci"><strong>${esc(p.t)}</strong>${v.n?`<span>${esc(v.n)}</span>`:""}${i.op?`<span>${esc(opsTexto(i))}</span>`:""}${i.ini?`<span>Inicial${i.ini.includes(",")?"es":""}: ${esc(i.ini)}</span>`:""}${i.ar?`<span>Aroma: ${esc(i.ar)}</span>`:""}${i.tag?`<span>Texto: “${esc(i.tag)}”</span>`:""}${i.nota && !ARMAR?`<span>${esc(i.nota)}</span>`:""}
+        ${ARMAR ? `<div class="ana-linea"><label>Precio c/u <input type="number" inputmode="numeric" min="1" data-precio="${k}" value="${i.p||""}" placeholder="${base}"></label><input data-nota="${k}" maxlength="${MAX_NOTA}" value="${esc(i.nota||"")}" placeholder="Nota de esta pieza (opcional)"></div>` : ""}
+        ${FIJO() ? `<div class="qty"><span>Cantidad: ${i.qty}</span></div>` : `<div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Quitar una">−</button><span>${i.qty}</span><button type="button" data-k="${k}" data-d="1" aria-label="Agregar una" ${n>=MAX_PIEZAS?"disabled":""}>+</button><button type="button" class="rm" data-k="${k}" data-d="x">Quitar</button></div>`}</div>
+      <div class="cp">${u<base?`<s>${money(base*i.qty)}</s><br>`:""}${money(u*i.qty)}</div></li>`; }).join("") : `<li class="none">Tu carrito está vacío.</li>`;
   $("cart-total").textContent = money(total());
   $("cart-pzs").textContent = `${n} de ${MAX_PIEZAS} piezas`;
   $("cart-limit").innerHTML = n >= MAX_PIEZAS ? `Llegaste al máximo de ${MAX_PIEZAS} piezas en línea. ¿Necesitas más? <a href="${waLimite()}" target="_blank" rel="noopener">Pídelo por WhatsApp</a>.` : "";
   $("cart-wa").href = WA + encodeURIComponent("Hola Ana, quiero hacer este pedido:\n" + resumen());
   $("cart-pay").disabled = !cart.length;
+  document.body.classList.toggle("fijo", FIJO());
+  $("cart-nota").hidden = !FIJO();
+  if(FIJO()) $("cart-nota").innerHTML = `<b>Pedido preparado por Ana para ti.</b>${CARRITO.nota?`<br>${esc(CARRITO.nota)}`:""}<br><button type="button" class="link" id="salir-carrito">Prefiero armar mi propio carrito</button>`;
   syncEnvio();
 }
 $("cart-items").addEventListener("click", e=>{
@@ -1055,6 +1095,7 @@ document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click", e=>{ 
 
 $("cart-form").addEventListener("submit", async e=>{
   e.preventDefault();
+  if(ARMAR) return;
   if(!PAGO_ACTIVO){ window.open($("cart-wa").href, "_blank", "noopener"); return; }
   const btn = $("cart-pay"), err = $("cart-err");
   err.textContent = "";
@@ -1069,7 +1110,7 @@ $("cart-form").addEventListener("submit", async e=>{
   if(piezas() > MAX_PIEZAS){ err.innerHTML = `Máximo ${MAX_PIEZAS} piezas en línea. <a href="${waLimite()}" target="_blank" rel="noopener">Pide por WhatsApp</a>.`; return; }
   btn.disabled = true; btn.textContent = "Conectando con Mercado Pago…";
   try{
-    const r = await fetch("/api/crear-pago", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ items: cart, cliente, envio, ...(descuento() ? (CUPON.tipo === "ref" ? { referido: CUPON.codigo } : { cupon: CUPON.codigo }) : {}) }) });
+    const r = await fetch("/api/crear-pago", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ items: cart, cliente, envio, ...(CARRITO.id ? { carrito: CARRITO.id } : {}), ...(descuento() ? (CUPON.tipo === "ref" ? { referido: CUPON.codigo } : { cupon: CUPON.codigo }) : {}) }) });
     const data = await r.json().catch(()=>({}));
     if(!r.ok || !data.url) throw Object.assign(new Error(data.error || "No pudimos iniciar el pago."), {data});
     const totalPago = neto() + costoEnvio();
@@ -1077,6 +1118,7 @@ $("cart-form").addEventListener("submit", async e=>{
     px("InitiateCheckout", { content_ids: cart.map(i=>i.id), content_type:"product", num_items: piezas(), value: totalPago, currency:"MXN" });
     setTimeout(()=>{ location.href = data.url; }, 300);
   }catch(ex){
+    if(ex.data && ex.data.carrito){ salirCarrito(); err.textContent = ex.message; btn.disabled = false; btn.textContent = "Pagar con Mercado Pago"; return; }
     if(ex.data && typeof ex.data.envioZona==="string") elegirEnvio(ex.data.envioZona);
     if(ex.data && ex.data.cupon){ CUPON = null; guardarCupon(); renderCart(); $("cupon-msg").textContent = ex.message; err.textContent = "Quitamos el cupón; revisa tu total y vuelve a pagar."; btn.disabled = false; btn.textContent = "Pagar con Mercado Pago"; return; }
     const off = ex.data && ex.data.sinConfigurar;
@@ -1104,7 +1146,7 @@ $("cart-form").addEventListener("submit", async e=>{
     let ya = false; try{ ya = localStorage.getItem("byana-px-compra") === pend.ref; localStorage.setItem("byana-px-compra", pend.ref); }catch(e){}
     if(!ya) px("Purchase", { content_ids: pend.ids||[], content_type:"product", num_items: pend.n||0, value: pend.total||0, currency:"MXN" }, { eventID: pend.ref });
   }
-  if(ok || st==="pendiente"){ cart = []; save(); try{ localStorage.removeItem("byana-pending"); localStorage.removeItem("byana-cupon"); }catch(e){} CUPON = null; }
+  if(ok || st==="pendiente"){ cart = []; save(); try{ localStorage.removeItem("byana-pending"); localStorage.removeItem("byana-cupon"); localStorage.removeItem("byana-carrito"); }catch(e){} CUPON = null; CARRITO = {}; }
   history.replaceState(null, "", location.pathname + location.hash);
   window.__gracias = true;
   addEventListener("load", ()=>$("dlg-thanks").showModal());
@@ -1131,7 +1173,7 @@ function setPago(on){
 setPago(false);
 fetch("/api/crear-pago").then(r=>r.ok?r.json():{}).then(d=>setPago(!!d.activo)).catch(()=>{});
 
-fetch("catalogo.json").then(r=>r.json()).then(c=>{
+const CATALOGO_LISTO = fetch("catalogo.json").then(r=>r.json()).then(c=>{
   // "oculto": true en catalogo.json esconde un producto (p. ej. sin existencias) sin borrarlo
   const vis=l=>(l||[]).filter(p=>!p.oculto); c.navidad=vis(c.navidad); c.siempre=vis(c.siempre);
   PRODUCTOS = new Map([...c.navidad, ...c.siempre, ...vis(c.ocultos)].map(p=>[p.id,p]));
@@ -1322,6 +1364,62 @@ async function compartir(title, text, url){
   let copiado = false; try{ await navigator.clipboard.writeText(url); copiado = true; }catch(e){}
   const wa = "https://wa.me/?text=" + encodeURIComponent(text + " " + url);
   toast(`${copiado ? "Enlace copiado." : ""} <a href="${wa}" target="_blank" rel="noopener">Compartir por WhatsApp</a>`);
+}
+
+/* ---------- Carritos que arma Ana ---------- */
+function salirCarrito(){
+  CARRITO = {}; cart = []; save(); CUPON = null; guardarCupon();
+  try{ localStorage.removeItem("byana-carrito"); }catch(e){}
+  renderCart();
+}
+document.addEventListener("click", e=>{ if(e.target && e.target.id === "salir-carrito"){ if(confirm("¿Vaciar el carrito que te preparó Ana y armar el tuyo?")) salirCarrito(); } });
+// La clienta abre byana.mx/?carrito=ID
+(async ()=>{
+  const q = new URLSearchParams(location.search), id = (q.get("carrito")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+  if(!q.has("carrito") || ARMAR) return;
+  q.delete("carrito"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  try{
+    await CATALOGO_LISTO;
+    const r = await fetch("/api/carrito?id=" + encodeURIComponent(id)), d = await r.json().catch(()=>({}));
+    if(!r.ok){ toast(esc(d.error || "No pudimos abrir tu carrito.")); return; }
+    CARRITO = { id: d.id, nota: d.nota || "" }; try{ localStorage.setItem("byana-carrito", JSON.stringify(CARRITO)); }catch(e){}
+    cart = d.items; save(); CUPON = d.cupon || null; guardarCupon();
+    renderCart(); llenarCarrito(); $("cart-err").textContent = "";
+    document.querySelectorAll("dialog[open]").forEach(x=>x.close()); $("dlg-cart").showModal();
+  }catch(e){ toast("No pudimos abrir tu carrito. Revisa tu conexión y vuelve a abrir el enlace."); }
+})();
+// Modo Ana: byana.mx/?armar (se abre dentro del admin). Arma el carrito y crea el enlace para la clienta.
+if(ARMAR){
+  let ANA_KEY = ""; try{ ANA_KEY = localStorage.getItem("byana-admin-key") || sessionStorage.getItem("byana-admin") || ""; }catch(e){}
+  document.body.classList.add("armar");
+  const bar = document.createElement("div"); bar.className = "ana-bar";
+  bar.textContent = ANA_KEY ? "Modo Ana: agrega los productos y luego abre el carrito para crear el enlace." : "Primero entra al admin (byana.mx/admin.html) con tu clave en este aparato.";
+  document.body.prepend(bar);
+  $("ana-box").hidden = false; $("cart-title").textContent = "Carrito para clienta";
+  $("cart-items").addEventListener("change", e=>{
+    const t = e.target, k = +(t.dataset.precio ?? t.dataset.nota); const i = cart[k]; if(!i) return;
+    if(t.dataset.precio !== undefined){ const n = Math.round(+t.value); if(n > 0) i.p = n; else delete i.p; }
+    else { const n = t.value.trim().slice(0, MAX_NOTA); if(n) i.nota = n; else delete i.nota; }
+    save(); renderCart();
+  });
+  $("ana-crear").addEventListener("click", async ()=>{
+    const err = $("ana-err"), b = $("ana-crear"); err.textContent = "";
+    if(!cart.length){ err.textContent = "Agrega al menos un producto."; return; }
+    b.disabled = true; b.textContent = "Creando…";
+    try{
+      const r = await fetch("/api/admin/carritos", { method:"POST", headers:{ "Content-Type":"application/json", "X-Admin-Key": ANA_KEY },
+        body: JSON.stringify({ items: cart, cupon: CUPON && CUPON.tipo !== "ref" ? CUPON.codigo : "", nota: $("ana-nota").value, para: $("ana-para").value }) });
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.error || "No se pudo crear el enlace.");
+      $("ana-url").value = d.url; $("ana-ok").hidden = false;
+      $("ana-wa").href = "https://wa.me/?text=" + encodeURIComponent(`¡Hola! Aquí está tu pedido de By Ana. Revísalo, pon tus datos de envío y págalo aquí: ${d.url}`);
+      b.hidden = true;
+      try{ parent.postMessage({ byana: "carrito-creado" }, location.origin); }catch(e){}
+    }catch(ex){ err.textContent = ex.message; }
+    b.disabled = false; b.textContent = "Crear enlace para la clienta";
+  });
+  $("ana-copiar").addEventListener("click", async ()=>{ const u = $("ana-url"); try{ await navigator.clipboard.writeText(u.value); }catch(e){ u.select(); document.execCommand("copy"); } $("ana-copiar").textContent = "¡Copiado!"; setTimeout(()=>$("ana-copiar").textContent = "Copiar", 2000); });
+  $("ana-nuevo").addEventListener("click", ()=>{ cart = []; save(); CUPON = null; guardarCupon(); $("ana-nota").value = ""; $("ana-para").value = ""; $("ana-ok").hidden = true; $("ana-crear").hidden = false; renderCart(); $("dlg-cart").close(); });
 }
 const BASE = "https://byana.mx/";
 document.querySelectorAll('[data-share="pagina"]').forEach(b=>b.addEventListener("click", ()=>compartir("By Ana · Estudio de detalles", "Mira estos detalles hechos a mano de By Ana:", BASE)));

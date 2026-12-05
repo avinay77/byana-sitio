@@ -47,6 +47,11 @@ td b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em}
 .tag.off{background:#F7ECEA;color:var(--accent)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .tbl{overflow-x:auto}
+.kit{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.kit:first-child{padding-top:0}.kit:last-child{border-bottom:0;padding-bottom:0}
+.kit-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.kit .n{font-family:inherit;letter-spacing:0}
+a.btnlink{display:inline-block;font:500 .62rem Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:6px 12px;text-decoration:none}
 [hidden]{display:none!important}
 .tabs{display:flex;gap:6px;margin:22px 0 0;border-bottom:1px solid var(--line)}
 .tabs button{background:none;color:var(--soft);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px}
@@ -113,6 +118,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--wash)}
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tab-pedidos" aria-selected="true">Pedidos<b id="n-nuevos" hidden></b></button>
       <button type="button" role="tab" id="tab-clientes" aria-selected="false">Clientes</button>
+      <button type="button" role="tab" id="tab-carritos" aria-selected="false">Carritos</button>
       <button type="button" role="tab" id="tab-cupones" aria-selected="false">Cupones</button>
       <button type="button" role="tab" id="tab-visitas" aria-selected="false">Visitas</button>
     </div>
@@ -144,6 +150,15 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--wash)}
         <table><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Registro</th><th>Pedidos</th><th>Total comprado</th><th>Recomendó</th></tr></thead><tbody id="lista-c"><tr><td colspan="6">Cargando…</td></tr></tbody></table>
       </div>
       <p><small>Aquí salen quienes crearon su cuenta. Los que compran como invitados están solo en Pedidos.</small></p>
+    </div>
+
+    <div id="vista-carritos" hidden>
+      <h2>Armar carrito para una clienta</h2>
+      <p style="margin:0 0 10px;font-size:.9rem">Agrega los productos como en la tienda, abre el carrito (botón de abajo a la derecha), cambia el precio o pon notas si quieres, y toca <b>Crear enlace</b>. La clienta abre el enlace, pone sus datos y paga completo con Mercado Pago. Para un descuento, aplica un cupón en el carrito.</p>
+      <div class="card" style="padding:0;overflow:hidden"><iframe id="armar" title="Armar carrito" style="display:block;width:100%;height:75vh;border:0"></iframe></div>
+      <h2>Enlaces creados</h2>
+      <div class="card" id="lista-k">Cargando…</div>
+      <p><small>Cada enlace dura 30 días. Cuando la clienta paga, aquí dice “Pagado” y el pedido aparece en Pedidos. El envío se cobra según su código postal.</small></p>
     </div>
 
     <div id="vista-cupones" hidden>
@@ -250,6 +265,7 @@ async function abrirPedido(ref){
         <p>${tel?`<a href="https://wa.me/52${tel}" target="_blank" rel="noopener">WhatsApp ${esc(tel)}</a>`:"Sin teléfono"}${p.email?`<br><a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:""}${p.cuenta?`<br><small>Tiene cuenta (${esc(p.cuenta)})</small>`:""}</p>
         <div class="k">Entrega</div>
         <p>${esc(p.envio||"—")}${p.direccion?`<br>${esc(p.direccion)}`:""}</p>
+        ${p.carrito?`<div class="k">Carrito que armaste</div><p>${esc(p.carritoPara||"")} <small>(enlace ${esc(p.carrito)})</small></p>`:""}
         <div class="k">Historial</div>
         <p><small>${(p.historial||[]).map(h=>`${esc(ESTADOS[h.estado]||h.estado)}: ${esc(fechaHora(h.fecha))}`).join("<br>")}</small></p>
       </div>
@@ -324,6 +340,33 @@ async function abrirCliente(email){
 $("lista-c").addEventListener("click", e => { const tr = e.target.closest("tr[data-email]"); if(tr) abrirCliente(tr.dataset.email).catch(err=>alert(err.message)); });
 $("buscar-c").addEventListener("input", pintarClientes);
 
+/* ---------- Carritos para clienta ---------- */
+let CARRITOS = [];
+async function api5(method, q=""){
+  const r = await fetch("/api/admin/carritos" + q, { method, headers: { "X-Admin-Key": KEY } });
+  const d = await r.json().catch(()=>({ error: "Respuesta inválida del servidor." }));
+  if(!r.ok) throw new Error(d.error || "Error");
+  return d;
+}
+const urlCarrito = id => "https://byana.mx/?carrito=" + id;
+async function cargarCarritos(){
+  if(!$("armar").src) $("armar").src = "/?armar";
+  CARRITOS = (await api5("GET")).carritos;
+  $("lista-k").innerHTML = CARRITOS.length ? CARRITOS.map(c=>`<div class="kit">
+    <div class="kit-h"><div><b class="n">${esc(c.para || "(sin nombre)")}</b> <small>· ${esc(fechaHora(c.creado))} · ${esc(c.id)}</small></div>${c.pagado ? `<span class="est entregado">Pagado · ${esc(c.pagado)}</span>` : `<span class="est pagado">Sin pagar</span>`}</div>
+    <small>${esc(c.resumen||"")}</small>
+    <div class="kit-h"><span>${money(c.subtotal)} + envío${c.cupon?` · cupón ${esc(c.cupon)}`:""}</span>
+    <div class="acts">${c.pagado ? "" : `<button class="mini ghost" data-k="copiar" data-id="${esc(c.id)}">Copiar enlace</button><a class="mini ghost btnlink" href="https://wa.me/?text=${encodeURIComponent("¡Hola! Aquí está tu pedido de By Ana. Revísalo, pon tus datos de envío y págalo aquí: " + urlCarrito(c.id))}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="mini ghost" data-k="del" data-id="${esc(c.id)}">Borrar</button></div></div></div>`).join("")
+    : `<small>Todavía no has creado enlaces.</small>`;
+}
+$("lista-k").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-k]"); if(!b) return;
+  const id = b.dataset.id;
+  if(b.dataset.k === "copiar"){ try{ await navigator.clipboard.writeText(urlCarrito(id)); b.textContent = "¡Copiado!"; }catch(err){ prompt("Copia el enlace:", urlCarrito(id)); } setTimeout(()=>b.textContent = "Copiar enlace", 2000); return; }
+  if(b.dataset.k === "del"){ if(!confirm("¿Borrar este enlace? La clienta ya no podrá abrirlo.")) return; try{ await api5("DELETE", "?id=" + encodeURIComponent(id)); await cargarCarritos(); }catch(err){ alert(err.message); } }
+});
+addEventListener("message", e => { if(e.origin === location.origin && e.data && e.data.byana === "carrito-creado") cargarCarritos().catch(()=>{}); });
+
 /* ---------- Visitas ---------- */
 let V_DIAS = 30, NOMBRES = null;
 async function nombres(){
@@ -355,9 +398,10 @@ $("v-rango").addEventListener("click", e => { const b = e.target.closest("button
 try{ $("v-nocontar").checked = !!localStorage.getItem("byana-no-contar"); }catch(e){}
 $("v-nocontar").onchange = e => { try{ e.target.checked ? localStorage.setItem("byana-no-contar","1") : localStorage.removeItem("byana-no-contar"); }catch(err){} };
 
-const tab = t => { ["pedidos","clientes","cupones","visitas"].forEach(x=>{ $("tab-"+x).setAttribute("aria-selected", x===t); $("vista-"+x).hidden = x!==t; }); try{ sessionStorage.setItem("byana-admin-tab", t); }catch(e){} };
+const tab = t => { ["pedidos","clientes","carritos","cupones","visitas"].forEach(x=>{ $("tab-"+x).setAttribute("aria-selected", x===t); $("vista-"+x).hidden = x!==t; }); try{ sessionStorage.setItem("byana-admin-tab", t); }catch(e){} };
 $("tab-pedidos").onclick = () => { tab("pedidos"); cargarPedidos().catch(err=>alert(err.message)); }; $("tab-cupones").onclick = () => { tab("cupones"); cargar().catch(err=>alert(err.message)); };
 $("tab-clientes").onclick = () => { tab("clientes"); cargarClientes().catch(err=>alert(err.message)); };
+$("tab-carritos").onclick = () => { tab("carritos"); cargarCarritos().catch(err=>alert(err.message)); };
 $("tab-visitas").onclick = () => { tab("visitas"); cargarVisitas().catch(err=>alert(err.message)); };
 
 async function entrar(){
@@ -376,6 +420,7 @@ let ULTIMA = Date.now();
 async function refrescar(){ ULTIMA = Date.now(); try{
   if(!$("vista-pedidos").hidden) await cargarPedidos();
   else if(!$("vista-clientes").hidden) await cargarClientes();
+  else if(!$("vista-carritos").hidden) await cargarCarritos();
   else if(!$("vista-cupones").hidden) await cargar();
   else if(!$("vista-visitas").hidden) await cargarVisitas();
 }catch(e){} }
