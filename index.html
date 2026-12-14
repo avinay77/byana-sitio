@@ -284,6 +284,9 @@ dialog::backdrop{background:rgba(40,35,32,.45)}
 .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:2px}
 .card figure{position:relative}
 .card figure.zoom{cursor:zoom-in}
+.soldout{position:absolute;left:8px;top:8px;font:600 .66rem var(--caps);letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:#fff;padding:5px 10px;border-radius:999px}
+.card.agotado figure img{opacity:.6}
+.card .add:disabled{opacity:.55;cursor:not-allowed}
 .nfotos{position:absolute;right:8px;bottom:8px;font:500 .62rem var(--caps);letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.88);color:var(--ink);padding:4px 8px;border-radius:999px}
 .fld{display:flex;flex-direction:column;gap:5px;font-size:.85rem}
 .fld>span:first-child{font:500 .62rem var(--caps);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
@@ -831,11 +834,12 @@ function card(x, season){
   const msg = encodeURIComponent(`Hola Ana, me interesa: ${x.t}${season==="navidad"?" (catálogo Navidad 2026)":""}`);
   const min = x.v ? Math.min(...x.v.map(v=>v.p)) : 0;
   const price = x.v ? `<span class="price">${(x.from||x.v.length>1)?'<small>desde</small>':''}${money(min)}</span>` : `<span class="price"><small>Cotiza</small></span>`;
-  const acts = x.v
-    ? `<button type="button" class="add" data-id="${x.id}">Agregar</button>`
+  // "agotado": true en catalogo.json deja el producto a la vista con "Sold Out", sin poder comprarse
+  const acts = x.agotado ? `<button type="button" class="add" disabled>Sold Out</button>`
+    : x.v ? `<button type="button" class="add" data-id="${x.id}">Agregar</button>`
     : `<a class="ask" href="${WA}${msg}" target="_blank" rel="noopener">Cotizar →</a>`;
-  return `<article class="card" data-c="${esc(x.c)}">
-    <figure${x.v?` class="zoom" data-id="${x.id}"`:""}><img loading="lazy" src="img/${x.id}.jpg" alt="${esc(x.t)}">${x.f&&x.f.length?`<span class="nfotos">${x.f.length+1} fotos</span>`:""}</figure>
+  return `<article class="card${x.agotado?" agotado":""}" data-c="${esc(x.c)}">
+    <figure${x.v?` class="zoom" data-id="${x.id}"`:""}><img loading="lazy" src="img/${x.id}.jpg" alt="${esc(x.t)}">${x.agotado?`<span class="soldout">Sold Out</span>`:""}${x.f&&x.f.length?`<span class="nfotos">${x.f.length+1} fotos</span>`:""}</figure>
     <div class="tag caps">${esc(x.c)}</div><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>
     <div class="foot">${price}<span class="acts">${acts}</span></div>
   </article>`;
@@ -864,7 +868,7 @@ const piezas = () => cart.reduce((s,i)=>s+i.qty,0);
 let CARRITO = {}; try{ CARRITO = JSON.parse(localStorage.getItem("byana-carrito")||"{}") || {}; }catch(e){}
 const FIJO = () => !ARMAR && !!CARRITO.id;
 const especial = i => (ARMAR || FIJO()) && Number.isInteger(i.p) && i.p > 0 ? i.p : 0;
-const lineInfo = i => { const p = PRODUCTOS.get(i.id); const v = p && p.v && p.v[i.v]; if(!(p && v && (!p.ar || p.ar.includes(i.ar)))) return null; const base = v.p+extraOps(p,i.v,i.op); return {p,v,base,u:especial(i)||base}; };
+const lineInfo = i => { const p = PRODUCTOS.get(i.id); const v = p && !p.agotado && p.v && p.v[i.v]; if(!(p && v && (!p.ar || p.ar.includes(i.ar)))) return null; const base = v.p+extraOps(p,i.v,i.op); return {p,v,base,u:especial(i)||base}; };
 const total = () => cart.reduce((s,i)=>{ const l=lineInfo(i); return s + (l ? l.u*i.qty : 0); },0);
 let ENVIO = { opciones: [] };
 // Cupón aplicado (datos públicos que regresa /api/cupon). El servidor vuelve a validarlo al cobrar.
@@ -1008,7 +1012,8 @@ function syncProduct(){
   $("pd-limit").innerHTML = qty > left
     ? `En línea puedes pedir hasta ${MAX_PIEZAS} piezas${left<MAX_PIEZAS?` (ya tienes ${MAX_PIEZAS-left} en el carrito)`:""}. Para más, <a href="${WA}${encodeURIComponent(`Hola Ana, quiero ${qty} piezas de: ${p.t}${p.v[vi].n?" ("+p.v[vi].n+")":""}`)}" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.`
     : "";
-  $("pd-add").disabled = qty > left;
+  $("pd-add").disabled = qty > left || !!p.agotado;
+  $("pd-add").textContent = p.agotado ? "Sold Out" : "Agregar al carrito";
 }
 const opsDe = (p, vi) => (p.op || []).filter(o => !o.v || o.v.includes(vi)).flatMap(o => {
   const n = Array.isArray(o.c) ? (o.c[vi] || 1) : (o.c || 1);
@@ -1036,6 +1041,7 @@ function syncIniciales(p, vi){
 }
 function addCurrent(){
   if(FIJO()){ $("pd-err").textContent = "Tu carrito lo preparó Ana y no se puede cambiar. Para agregar algo, escríbele o arma tu propio carrito desde el carrito."; return; }
+  if(cur.agotado){ $("pd-err").textContent = "Este producto está agotado (Sold Out)."; return; }
   const p = cur, vi = +$("pd-var").value, qty = Math.floor(+$("pd-qty").value||0);
   const needTag = !!(p.tag && p.tag.v.includes(vi));
   const tag = needTag ? $("pd-tag").value.trim().slice(0,p.tag.max) : "";
@@ -1178,6 +1184,9 @@ const CATALOGO_LISTO = fetch("catalogo.json").then(r=>r.json()).then(c=>{
   const vis=l=>(l||[]).filter(p=>!p.oculto); c.navidad=vis(c.navidad); c.siempre=vis(c.siempre);
   PRODUCTOS = new Map([...c.navidad, ...c.siempre, ...vis(c.ocultos)].map(p=>[p.id,p]));
   if(c.envio) ENVIO = c.envio; renderEnvio();
+  // Destacados del carrusel agotados: fuera del carrusel
+  let quitados = 0; document.querySelectorAll(".hs.prod[data-id]").forEach(s=>{ const p=PRODUCTOS.get(s.dataset.id); if(p && p.agotado){ s.remove(); quitados++; } });
+  if(quitados && window.repintarHero) repintarHero();
   mount("navidad", c.navidad); mount("siempre", c.siempre); renderCart();
   abrirDesdeEnlace();
   document.querySelectorAll("[data-precio]").forEach(el=>{ const p=PRODUCTOS.get(el.dataset.precio); if(p) { const m=Math.min(...p.v.map(v=>v.p)); el.innerHTML=(p.v.length>1?"<small>desde</small> ":"")+money(m); } });
@@ -1204,6 +1213,7 @@ function abrirDesdeEnlace(){
   const pintaDots=()=>{ dots.innerHTML=vis().map((_,k)=>`<button type="button" aria-label="Diapositiva ${k+1}"></button>`).join(""); marca(); };
   const marca=()=>dots.querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-current",k===i));
   pintaDots();
+  window.repintarHero=()=>{ i=0; tr.scrollTo({left:0}); pintaDots(); };
   const ir=k=>{ i=(k+n())%n(); tr.scrollTo({left:i*tr.clientWidth,behavior:"smooth"}); marca(); };
   const auto=()=>{ clearInterval(t); t=setInterval(()=>{ if(!document.hidden && n()>1) ir(i+1); },6000); };
   tr.addEventListener("scroll",()=>{ const k=Math.round(tr.scrollLeft/tr.clientWidth); if(k!==i){ i=k; marca(); } },{passive:true});
