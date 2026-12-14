@@ -1,7 +1,7 @@
 {
  "navidad": [
   {
-   "id": "n05a",
+   "id": "n05a", "agotado": true,
    "c": "Velas",
    "t": "Kit de 3 velas",
    "d": "2 velas decorativas y 1 vela en vaso, en caja ilustrada. Decorativas a elegir: árbol, galleta de jengibre, reno, copo de nieve, estrella, regalo, muñeco de nieve, cara de reno o trineo.",
@@ -45,7 +45,7 @@
    ]
   },
   {
-   "id": "n06a",
+   "id": "n06a", "agotado": true,
    "c": "Velas",
    "t": "Kit de 3 velas con tapa de corcho",
    "d": "2 velas decorativas y 1 vela con tapa de corcho, en caja ilustrada. Decorativas a elegir: árbol, galleta de jengibre, reno, copo de nieve, estrella, regalo, muñeco de nieve, cara de reno o trineo.",
@@ -87,7 +87,7 @@
    ]
   },
   {
-   "id": "n07a",
+   "id": "n07a", "agotado": true,
    "c": "Velas",
    "t": "Kit Joy · Hope · Love",
    "d": "3 velas de 110 g con palabra: Joy-Hope-Love o Luz-Amor-Paz.",
